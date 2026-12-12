@@ -7,6 +7,22 @@ namespace Tsonic.CSharp.Js.Tests
     public class PromiseRuntimeTests
     {
         [Fact]
+        public async Task Resolved_KeepsNullValueDistinctFromTaskAdoption()
+        {
+            var value = PromiseRuntime<object?>.Resolved(null);
+            Assert.Null(await value);
+            Assert.Same(value, PromiseRuntime<object?>.Resolve(value));
+            Assert.Throws<ArgumentNullException>(() => { _ = PromiseRuntime<object?>.Resolve(null!); });
+        }
+
+        [Fact]
+        public async Task Resolved_PreservesNativeIntegerWidth()
+        {
+            const ulong value = 9007199254740993UL;
+            Assert.Equal(value, await PromiseRuntime<ulong>.Resolved(value));
+        }
+
+        [Fact]
         public async Task Create_ResolvesVoidPromise()
         {
             var task = PromiseRuntime.Create((resolve, _) => resolve());
@@ -19,9 +35,18 @@ namespace Tsonic.CSharp.Js.Tests
         [Fact]
         public async Task Create_ResolvesTypedPromise()
         {
-            var task = PromiseRuntime<int>.Create((resolve, _) => resolve(42));
+            var task = PromiseRuntime<int>.Create((resolve, _) => resolve.Fulfill(42));
 
             Assert.Equal(42, await task);
+        }
+
+        [Fact]
+        public async Task Create_PreservesATaskWhenItIsTheValue()
+        {
+            var inner = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var outer = PromiseRuntime<Task<int>>.Create((resolve, _) => resolve.Fulfill(inner.Task));
+            Assert.Same(inner.Task, await outer);
+            Assert.False(inner.Task.IsCompleted);
         }
 
         [Fact]
@@ -30,7 +55,7 @@ namespace Tsonic.CSharp.Js.Tests
             var nested = new TaskCompletionSource<int>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             var task = PromiseRuntime<int>.Create(
-                (resolve, _) => resolve(nested.Task));
+                (resolve, _) => resolve.Adopt(nested.Task));
 
             Assert.False(task.IsCompleted);
             nested.SetResult(42);
@@ -58,12 +83,45 @@ namespace Tsonic.CSharp.Js.Tests
         {
             var task = PromiseRuntime<int>.Create((resolve, reject) =>
             {
-                resolve(7);
+                resolve.Fulfill(7);
                 reject(new InvalidOperationException("late rejection"));
-                resolve(9);
+                resolve.Fulfill(9);
             });
 
             Assert.Equal(7, await task);
+        }
+
+        [Fact]
+        public async Task Create_PendingTypedAdoptionReservesFirstSettlement()
+        {
+            var pending = new TaskCompletionSource<ulong>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var task = PromiseRuntime<ulong>.Create((resolve, reject) =>
+            {
+                resolve.Adopt(pending.Task);
+                reject(new InvalidOperationException("late rejection"));
+                resolve.Fulfill(0UL);
+                throw new InvalidOperationException("late throw");
+            });
+            Assert.False(task.IsCompleted);
+            pending.SetResult(9007199254740993UL);
+            Assert.Equal(9007199254740993UL, await task);
+        }
+
+        [Fact]
+        public async Task Create_PendingVoidAdoptionReservesFirstSettlement()
+        {
+            var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var task = PromiseRuntime.Create((resolve, reject) =>
+            {
+                resolve(pending.Task);
+                reject(new InvalidOperationException("late rejection"));
+                resolve();
+                throw new InvalidOperationException("late throw");
+            });
+            Assert.False(task.IsCompleted);
+            var expected = new InvalidOperationException("adopted rejection");
+            pending.SetException(expected);
+            Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(async () => await task));
         }
 
         [Fact]
@@ -103,7 +161,7 @@ namespace Tsonic.CSharp.Js.Tests
         {
             var task = PromiseRuntime<int>.Create((resolve, _) =>
             {
-                resolve(11);
+                resolve.Fulfill(11);
                 throw new InvalidOperationException("late throw");
             });
 

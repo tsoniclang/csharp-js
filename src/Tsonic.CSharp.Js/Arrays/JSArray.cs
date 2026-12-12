@@ -136,7 +136,7 @@ namespace Tsonic.CSharp.Js
         {
             if (IsPresent(index))
             {
-                value = _values[index];
+                value = TsValue.UnwrapClosedValue(_values[index]);
                 return true;
             }
 
@@ -155,20 +155,9 @@ namespace Tsonic.CSharp.Js
                 throw new ArgumentException("Array index cannot be negative", nameof(index));
             }
 
-            if (value is TsValue tsValue)
-            {
-                return trySetAtObject(index, tsValue.unwrap());
-            }
-
-            if (value is T typed)
+            if (TryAssignmentElement(value, out var typed))
             {
                 this[index] = typed;
-                return true;
-            }
-
-            if (value is null && default(T) is null)
-            {
-                this[index] = default!;
                 return true;
             }
 
@@ -654,7 +643,11 @@ namespace Tsonic.CSharp.Js
 
                 var mapped = callback(_values[i], i, this);
 
-                if (mapped is IDynamicArray jsArr)
+                if (mapped is JSArray<TResult> typed)
+                {
+                    result._values.AddRange(typed._values);
+                }
+                else if (mapped is IDynamicArray jsArr)
                 {
                     for (int j = 0; j < jsArr.Length; j++)
                     {

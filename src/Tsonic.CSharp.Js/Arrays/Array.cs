@@ -1234,12 +1234,9 @@ namespace Tsonic.CSharp.Js
             return actualIndex < 0 || actualIndex >= length ? -1 : actualIndex;
         }
 
-        private static string toJoinPart(object? value)
+        private static string toJoinPart<T>(T element)
         {
-            if (value is TsValue tsValue)
-            {
-                return toJoinPart(tsValue.unwrap());
-            }
+            var value = TsValue.UnwrapClosedValue(element);
 
             if (value is null)
             {

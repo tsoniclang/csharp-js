@@ -101,63 +101,29 @@ public static class BigIntOps
         return signed && result >= (modulus >> 1) ? result - modulus : result;
     }
 
-    public static BigInteger from(object? value)
+    public static BigInteger from(object? value) => TsValue.UnwrapClosedValue(value) switch
     {
-        return value switch
-        {
-            BigInteger integer => integer,
-            sbyte integer => new BigInteger(integer),
-            byte integer => new BigInteger(integer),
-            short integer => new BigInteger(integer),
-            ushort integer => new BigInteger(integer),
-            int integer => new BigInteger(integer),
-            uint integer => new BigInteger(integer),
-            long integer => new BigInteger(integer),
-            ulong integer => new BigInteger(integer),
-            nint integer => BigInteger.CreateChecked(integer),
-            nuint integer => BigInteger.CreateChecked(integer),
-            Int128 integer => BigInteger.CreateChecked(integer),
-            UInt128 integer => BigInteger.CreateChecked(integer),
-            bool boolean => boolean ? BigInteger.One : BigInteger.Zero,
-            double number => FromNumber(number),
-            float number => FromNumber(number),
-            Half number => FromNumber((double)number),
-            decimal number when decimal.Truncate(number) == number => new BigInteger(number),
-            decimal => throw new RangeError("The number cannot be converted to a BigInt because it is not an integer"),
-            string text => FromString(text),
-            _ => throw new TypeError("BigInt requires a closed integer, number, boolean or string value"),
-        };
-    }
-
-    public static BigInteger from<TFirst, TSecond>(Union<TFirst, TSecond> value) =>
-        value.Match(part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird>(Union<TFirst, TSecond, TThird> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird, TFourth>(Union<TFirst, TSecond, TThird, TFourth> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird, TFourth, TFifth>(Union<TFirst, TSecond, TThird, TFourth, TFifth> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part), part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird, TFourth, TFifth, TSixth>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part));
-
-    public static BigInteger from<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TEighth>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TEighth> value) =>
-        value.Match(part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part), part => from(part));
-
-    private static BigInteger FromNumber(double value)
-    {
-        if (!double.IsFinite(value) || System.Math.Truncate(value) != value)
-        {
-            throw new RangeError("The number cannot be converted to a BigInt because it is not an integer");
-        }
-        return new BigInteger(value);
-    }
+        BigInteger input => from(input),
+        sbyte input => from(input),
+        byte input => from(input),
+        short input => from(input),
+        ushort input => from(input),
+        int input => from(input),
+        uint input => from(input),
+        long input => from(input),
+        ulong input => from(input),
+        nint input => from(input),
+        nuint input => from(input),
+        Int128 input => from(input),
+        UInt128 input => from(input),
+        double input => from(input),
+        float input => from(input),
+        Half input => from(input),
+        decimal input => from(input),
+        bool input => from(input),
+        string input => from(input),
+        _ => throw new TypeError("BigInt requires a closed integer, number, boolean or string value"),
+    };
 
     private static BigInteger FromString(string source)
     {
