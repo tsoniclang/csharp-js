@@ -56,6 +56,8 @@ namespace Tsonic.CSharp.Js
         public string timeZone => IntlRuntime.DefaultTimeZone;
     }
 
+    public union NumberGrouping(bool, string);
+
     public sealed class IntlResolvedNumberFormatOptions
     {
         public string locale => IntlRuntime.DefaultLocale;
@@ -66,7 +68,7 @@ namespace Tsonic.CSharp.Js
         public int? maximumFractionDigits { get; init; }
         public int? minimumSignificantDigits { get; init; }
         public int? maximumSignificantDigits { get; init; }
-        public required Union<bool, string> useGrouping { get; init; }
+        public required NumberGrouping useGrouping { get; init; }
         public string? currency { get; init; }
         public string? currencyDisplay { get; init; }
         public string? currencySign { get; init; }
@@ -399,7 +401,7 @@ namespace Tsonic.CSharp.Js
             maximumFractionDigits = _precision.MaximumFraction,
             minimumSignificantDigits = _precision.MinimumSignificant,
             maximumSignificantDigits = _precision.MaximumSignificant,
-            useGrouping = _useGrouping is null ? Union<bool, string>.From1(false) : Union<bool, string>.From2(_useGrouping),
+            useGrouping = _useGrouping is null ? false : _useGrouping,
             currency = _style == "currency" ? _currency?.ToUpperInvariant() : null,
             currencyDisplay = _style == "currency" ? _currencyDisplay : null,
             currencySign = _style == "currency" ? "standard" : null,

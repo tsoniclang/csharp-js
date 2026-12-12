@@ -41,15 +41,48 @@ public class NativeArrayValueTests
         Assert.Equal(0, allocated);
     }
 
+    private union ArrayElement(JSArray<string>, ulong, string);
+
+    [Fact]
+    public void TypedArrayTransfersKeepTheTypeAndDynamicReadsExposeOnlyThePayload()
+    {
+        var reference = JSArray<string>.of(["shared"]);
+        var values = JSArray<ArrayElement>.of([reference, ulong.MaxValue, default]);
+        var mapped = JSArray<int>.of([1]).flatMap<ArrayElement>((_, _, _) => values);
+        Assert.Same(reference, mapped[0].Value);
+        Assert.Equal(ulong.MaxValue, mapped[1].Value);
+        Assert.Null(mapped[2].Value);
+        IDynamicArray dynamicArray = values;
+        Assert.True(dynamicArray.TryGetAt(0, out var element));
+        Assert.Same(reference, element);
+        Assert.True(dynamicArray.TryReadDynamicSlot("1", out var maximum));
+        Assert.Equal(ulong.MaxValue, maximum);
+        Assert.True(dynamicArray.TryGetAt(2, out var absent));
+        Assert.Null(absent);
+        foreach (var entry in dynamicArray.Entries())
+            Assert.Same(values[int.Parse(entry.Key)].Value, entry.Value);
+        ArrayElement text = "updated";
+        Assert.True(dynamicArray.TrySetAt(2, text));
+        Assert.Equal("updated", values[2].Value);
+        IDynamicArray strings = reference;
+        Assert.True(strings.TrySetAt(0, text));
+        Assert.Equal("updated", reference[0]);
+        Assert.False(strings.TrySetAt(0, values[1]));
+        Assert.Equal("updated", reference[0]);
+        var count = 0;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var index = 0; index < 1024; index++)
+            if (dynamicArray.TryGetAt(0, out var current) && ReferenceEquals(reference, current)) count++;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(1024, count);
+        Assert.Equal(0, allocated);
+    }
+
     [Fact]
     public void NativeUnionElementsRetainNestedArraysAbsenceAndExactWidths()
     {
         var nested = JSArray<string>.of(["first"]);
-        var values = JSArray<Union<JSArray<string>, ulong, string?>>.of([
-            Union<JSArray<string>, ulong, string?>.From1(nested),
-            Union<JSArray<string>, ulong, string?>.From2(ulong.MaxValue),
-            Union<JSArray<string>, ulong, string?>.From3(null),
-        ]);
+        var values = JSArray<ArrayElement>.of([nested, ulong.MaxValue, default]);
         var erased = TsValue.from(values);
         var selected = erased.ReadDynamicElement(0);
         Assert.True(selected.IsArray());

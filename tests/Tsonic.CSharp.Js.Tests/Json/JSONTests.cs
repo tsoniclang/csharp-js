@@ -5,6 +5,8 @@ using Xunit;
 
 namespace Tsonic.CSharp.Js.Tests
 {
+    internal union JsonScalar(int, string);
+
     public class JSONTests
     {
         [Fact]
@@ -207,13 +209,18 @@ namespace Tsonic.CSharp.Js.Tests
         }
 
         [Fact]
-        public void stringify_SerializesClosedRuntimeUnionActiveArm()
+        public void stringify_SerializesTheNativeUnionPayload()
         {
-            var text = TsValue.from(Union<int, string>.From2("ready"));
-            var number = TsValue.from(Union<int, string>.From1(42));
+            JsonScalar ready = "ready";
+            JsonScalar answer = 42;
+            var text = TsValue.from(ready.Value);
+            var number = TsValue.from(answer.Value);
 
             Assert.Equal("\"ready\"", JSON.stringify(text));
             Assert.Equal("42", JSON.stringify(number));
+            object[] erased = [ready, answer];
+            Assert.Equal("\"ready\"", JSON.stringify(erased[0]));
+            Assert.Equal("42", JSON.stringify(erased[1]));
         }
     }
 }

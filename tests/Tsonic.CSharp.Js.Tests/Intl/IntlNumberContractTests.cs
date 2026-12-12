@@ -17,7 +17,7 @@ namespace Tsonic.CSharp.Js.Tests
             Assert.Null(result.maximumFractionDigits);
             Assert.Equal(1, result.minimumSignificantDigits);
             Assert.Equal(3, result.maximumSignificantDigits);
-            Assert.Equal("auto", result.useGrouping.As2());
+            Assert.Equal("auto", result.useGrouping.Value);
             Assert.Equal("1,230", formatter.format(1234.5));
             Assert.Equal("0.00123", formatter.format(0.0012345));
             var mixed = Create("maximumSignificantDigits", 3.9, "maximumFractionDigits", -1.0);
@@ -73,8 +73,8 @@ namespace Tsonic.CSharp.Js.Tests
         {
             var formatter = Create("useGrouping", input);
             var grouping = formatter.resolvedOptions().useGrouping;
-            Assert.Equal(selected, grouping.Is1() ? "off" : grouping.As2());
-            if (grouping.Is1()) Assert.False(grouping.As1());
+            if (selected == "off") Assert.False(Assert.IsType<bool>(grouping.Value));
+            else Assert.Equal(selected, Assert.IsType<string>(grouping.Value));
             Assert.Equal(expected, formatter.format(1234.0));
             Assert.Equal(selected == "off" ? "12345" : "12,345", formatter.format(12345.0));
         }

@@ -228,27 +228,6 @@ namespace Tsonic.CSharp.Js
         /// <summary>
         /// Convert value to number
         /// </summary>
-        public static double Number<TFirst, TSecond>(Union<TFirst, TSecond> value) =>
-            value.Match(part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird>(Union<TFirst, TSecond, TThird> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird, TFourth>(Union<TFirst, TSecond, TThird, TFourth> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird, TFourth, TFifth>(Union<TFirst, TSecond, TThird, TFourth, TFifth> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird, TFourth, TFifth, TSixth>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part));
-
-        public static double Number<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TEighth>(Union<TFirst, TSecond, TThird, TFourth, TFifth, TSixth, TSeventh, TEighth> value) =>
-            value.Match(part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part), part => Number(part));
-
         public static double Number(sbyte value) => (double)value;
         public static double Number(byte value) => (double)value;
         public static double Number(short value) => (double)value;
@@ -273,7 +252,7 @@ namespace Tsonic.CSharp.Js
 
         public static double Number(object? value = null)
         {
-            value = unwrapClosedValue(value);
+            value = TsValue.UnwrapClosedValue(value);
 
             if (value == null) return 0;
 
@@ -312,27 +291,6 @@ namespace Tsonic.CSharp.Js
             return "";
         }
 
-        public static string String<T1, T2>(Tsonic.CSharp.Runtime.Union<T1, T2>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String);
-
-        public static string String<T1, T2, T3>(Tsonic.CSharp.Runtime.Union<T1, T2, T3>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String);
-
-        public static string String<T1, T2, T3, T4>(Tsonic.CSharp.Runtime.Union<T1, T2, T3, T4>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String, String);
-
-        public static string String<T1, T2, T3, T4, T5>(Tsonic.CSharp.Runtime.Union<T1, T2, T3, T4, T5>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String, String, String);
-
-        public static string String<T1, T2, T3, T4, T5, T6>(Tsonic.CSharp.Runtime.Union<T1, T2, T3, T4, T5, T6>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String, String, String, String);
-
-        public static string String<T1, T2, T3, T4, T5, T6, T7>(Tsonic.CSharp.Runtime.Union<T1, T2, T3, T4, T5, T6, T7>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String, String, String, String, String);
-
-        public static string String<T1, T2, T3, T4, T5, T6, T7, T8>(Tsonic.CSharp.Runtime.Union<T1, T2, T3, T4, T5, T6, T7, T8>? value)
-            => value is null ? "null" : value.Value.Match<string>(String, String, String, String, String, String, String, String);
-
         public static string String(sbyte value) => value.ToString(CultureInfo.InvariantCulture);
         public static string String(byte value) => value.ToString(CultureInfo.InvariantCulture);
         public static string String(short value) => value.ToString(CultureInfo.InvariantCulture);
@@ -357,7 +315,7 @@ namespace Tsonic.CSharp.Js
 
         public static string String<TValue>(TValue input)
         {
-            object? value = unwrapClosedValue(input);
+            object? value = TsValue.UnwrapClosedValue(input);
 
             if (value == null) return "null";
             if (value is string s) return s;
@@ -385,7 +343,7 @@ namespace Tsonic.CSharp.Js
                 {
                     if (index != 0) output.Append(',');
                     array.TryGetAt(index, out var entry);
-                    var value = unwrapClosedValue(entry);
+                    var value = TsValue.UnwrapClosedValue(entry);
                     if (value is IDynamicArray nested) writeStringArray(nested, output, ancestors);
                     else if (value is not null) output.Append(String(value));
                 }
@@ -398,7 +356,7 @@ namespace Tsonic.CSharp.Js
         /// </summary>
         public static bool Boolean(object? value = null)
         {
-            value = unwrapClosedValue(value);
+            value = TsValue.UnwrapClosedValue(value);
 
             if (value == null) return false;
 
@@ -415,11 +373,6 @@ namespace Tsonic.CSharp.Js
             if (value is decimal dec) return dec != 0;
 
             return true; // Objects are truthy
-        }
-
-        private static object? unwrapClosedValue(object? value)
-        {
-            return TsValue.UnwrapClosedValue(value);
         }
     }
 }

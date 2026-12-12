@@ -35,10 +35,9 @@ namespace Tsonic.CSharp.Js.Tests
                 PromiseRuntime<int>.Any(new[] { rejected }));
 
             var settled = await PromiseRuntime<int>.AllSettled(new[] { fast, rejected });
-            Assert.True(settled[0].Is1());
-            Assert.Equal(7, settled[0].As1().value);
-            Assert.True(settled[1].Is2());
-            Assert.IsType<InvalidOperationException>(settled[1].As2().reason);
+            Assert.Equal(7, Assert.IsType<PromiseFulfilledResult<int>>(settled[0].Value).value);
+            var failure = Assert.IsType<PromiseRejectedResult>(settled[1].Value);
+            Assert.Same(rejected.Exception!.InnerException, failure.reason);
 
             var finalizerRuns = 0;
             Assert.Equal(7, await PromiseRuntime<int>.Finally(fast, () => finalizerRuns++));

@@ -136,7 +136,7 @@ namespace Tsonic.CSharp.Js
         {
             if (IsPresent(index))
             {
-                value = _values[index];
+                value = TsValue.UnwrapClosedValue(_values[index]);
                 return true;
             }
 
@@ -643,7 +643,11 @@ namespace Tsonic.CSharp.Js
 
                 var mapped = callback(_values[i], i, this);
 
-                if (mapped is IDynamicArray jsArr)
+                if (mapped is JSArray<TResult> typed)
+                {
+                    result._values.AddRange(typed._values);
+                }
+                else if (mapped is IDynamicArray jsArr)
                 {
                     for (int j = 0; j < jsArr.Length; j++)
                     {

@@ -71,12 +71,12 @@ public partial class JSArray<T>
         for (var index = 0; index < _values.Count; index++)
         {
             if (tryGetAt(index, out var value))
-                yield return new(index.ToString(CultureInfo.InvariantCulture), value);
+                yield return new(index.ToString(CultureInfo.InvariantCulture), TsValue.UnwrapClosedValue(value));
         }
         if (_numericProperties is not null)
         {
             foreach (var property in _numericProperties)
-                yield return new(Number.toString(property.Key), property.Value);
+                yield return new(Number.toString(property.Key), TsValue.UnwrapClosedValue(property.Value));
         }
     }
 
@@ -89,7 +89,7 @@ public partial class JSArray<T>
         }
         if (TryNumericKey(key, out var index) && tryGetAt(index, out var element))
         {
-            value = element;
+            value = TsValue.UnwrapClosedValue(element);
             return true;
         }
         value = null;
@@ -100,7 +100,7 @@ public partial class JSArray<T>
     {
         if (key == "length")
         {
-            if (value is TsValue wrapped) value = wrapped.unwrap();
+            value = TsValue.UnwrapClosedValue(value);
             if (value is System.Numerics.BigInteger)
                 throw new TypeError("Array length cannot be a BigInt");
             setLength(Globals.Number(value));
@@ -120,7 +120,8 @@ public partial class JSArray<T>
             element = System.Runtime.CompilerServices.Unsafe.As<TsValue, T>(ref closed);
             return true;
         }
-        if (value is TsValue wrapped) value = wrapped.unwrap();
+        if (typeof(T) == typeof(object) || value is not T)
+            value = TsValue.UnwrapClosedValue(value);
         if (value is T typed)
         {
             element = typed;

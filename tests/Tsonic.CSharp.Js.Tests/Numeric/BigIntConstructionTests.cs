@@ -64,12 +64,19 @@ public class BigIntConstructionTests
     public void ClosedUnionDispatchPreservesTheSelectedAlternative()
     {
         var large = BigInteger.Parse("9007199254740993");
-        Assert.Equal(large, BigIntOps.from(Union<double, BigInteger>.From2(large)));
-        Assert.Equal(new BigInteger(2), BigIntOps.from(Union<double, BigInteger>.From1(2)));
-        Assert.Throws<RangeError>(() => BigIntOps.from(Union<double, BigInteger>.From1(2.5)));
-        Assert.Equal(9007199254740992d, Globals.Number(large));
-        Assert.Equal(9007199254740992d, Globals.Number(Union<double, BigInteger>.From2(large)));
-        Assert.Equal(2d, Globals.Number(Union<double, BigInteger>.From1(2)));
+        NumericChoice integer = large;
+        NumericChoice real = 2d;
+        NumericChoice fraction = 2.5;
+        Assert.Equal(large, BigIntOps.from(integer.Value));
+        Assert.Equal(new BigInteger(2), BigIntOps.from(real.Value));
+        Assert.Throws<RangeError>(() => BigIntOps.from(fraction.Value));
+        object[] erased = [integer, real, fraction];
+        Assert.Equal(large, BigIntOps.from(erased[0]));
+        Assert.Equal(new BigInteger(2), BigIntOps.from(erased[1]));
+        Assert.Throws<RangeError>(() => BigIntOps.from(erased[2]));
+
+        Assert.Equal(9007199254740992d, Globals.Number(integer.Value));
+        Assert.Equal(2d, Globals.Number(real.Value));
         Assert.Equal(BigInteger.Zero, BigIntOps.from(-0d));
         Assert.Throws<TypeError>(() => BigIntOps.from(new object()));
     }

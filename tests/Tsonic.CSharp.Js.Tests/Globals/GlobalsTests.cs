@@ -2,6 +2,9 @@ using Xunit;
 
 namespace Tsonic.CSharp.Js.Tests
 {
+    internal union NumericChoice(double, System.Numerics.BigInteger);
+    internal union DisplayValue(double, bool, string, int, long, uint, ulong, System.Numerics.BigInteger, byte);
+
     public class GlobalsTests
     {
         [Theory]
@@ -308,8 +311,8 @@ namespace Tsonic.CSharp.Js.Tests
                 Assert.Equal("9007199254740993", Globals.String(9007199254740993L));
                 var integer = System.Numerics.BigInteger.Parse("18446744073709551617");
                 Assert.Equal("18446744073709551617", Globals.String(integer));
-                var numeric = Tsonic.CSharp.Runtime.Union<double, System.Numerics.BigInteger>.From2(integer);
-                Assert.Equal("18446744073709551617", Globals.String(numeric));
+                NumericChoice numeric = integer;
+                Assert.Equal("18446744073709551617", Globals.String(numeric.Value));
             }
             finally
             {
@@ -318,17 +321,12 @@ namespace Tsonic.CSharp.Js.Tests
         }
 
         [Fact]
-        public void String_RetainsEveryClosedUnionArityWithoutNumericErasure()
+        public void String_RetainsNativePayloadWithoutNumericErasure()
         {
-            var integer = System.Numerics.BigInteger.Parse("9007199254740993");
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, System.Numerics.BigInteger>.From2(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, System.Numerics.BigInteger>.From3(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, string, System.Numerics.BigInteger>.From4(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, string, int, System.Numerics.BigInteger>.From5(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, string, int, long, System.Numerics.BigInteger>.From6(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, string, int, long, uint, System.Numerics.BigInteger>.From7(integer)));
-            Assert.Equal("9007199254740993", Globals.String(Tsonic.CSharp.Runtime.Union<double, bool, string, int, long, uint, ulong, System.Numerics.BigInteger>.From8(integer)));
-            Assert.Equal("null", Globals.String((Tsonic.CSharp.Runtime.Union<double, bool>?)null));
+            DisplayValue number = System.Numerics.BigInteger.Parse("9007199254740993");
+            DisplayValue absent = default;
+            Assert.Equal("9007199254740993", Globals.String(number.Value));
+            Assert.Equal("null", Globals.String(absent.Value));
         }
 
         [Theory]

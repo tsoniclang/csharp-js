@@ -11,13 +11,11 @@ internal static class JSKeyEquality
         if (typeof(T) == typeof(System.Half))
             return System.Runtime.CompilerServices.Unsafe.As<T, System.Half>(ref left) == System.Runtime.CompilerServices.Unsafe.As<T, System.Half>(ref right);
         if (NativeValueKey<T>.Supported) return System.Collections.Generic.EqualityComparer<T>.Default.Equals(left, right);
-        return BoxedStrictEqual(left, right);
+        return BoxedStrictEqual(TsValue.UnwrapClosedValue(left), TsValue.UnwrapClosedValue(right));
     }
 
     private static bool BoxedStrictEqual(object? left, object? right)
     {
-        if (left is TsValue leftValue) return BoxedStrictEqual(leftValue.unwrap(), right);
-        if (right is TsValue rightValue) return BoxedStrictEqual(left, rightValue.unwrap());
         if (left is double number && double.IsNaN(number) || left is float single && float.IsNaN(single) ||
             left is System.Half half && System.Half.IsNaN(half)) return false;
         return BoxedEqual(left, right);
@@ -42,6 +40,7 @@ internal static class JSKeyEquality
         }
         else if (!NativeValueKey<T>.Supported)
         {
+            if (typeof(T) == typeof(object)) value = (T)TsValue.UnwrapClosedValue(value)!;
             value = value switch
             {
                 double number when number == 0 => (T)(object)0.0,
@@ -57,18 +56,31 @@ internal static class JSKeyEquality
     public static bool sameValueZero<T>(T left, T right) =>
         NativeValueKey<T>.Supported
             ? System.Collections.Generic.EqualityComparer<T>.Default.Equals(left, right)
-            : BoxedEqual(left, right);
+            : BoxedEqual(TsValue.UnwrapClosedValue(left), TsValue.UnwrapClosedValue(right));
 
-    public static bool sameValueZeroUndefined<T>(T value) => BoxedEqual(null, value);
+    public static bool sameValueZeroUndefined<T>(T value) => TsValue.UnwrapClosedValue(value) is null;
 
     public static int keyHash<T>(T value) => NativeValueKey<T>.Supported
         ? value is null ? 0 : System.Collections.Generic.EqualityComparer<T>.Default.GetHashCode(value)
-        : BoxedHash(value);
+        : BoxedHash(TsValue.UnwrapClosedValue(value));
+
+    public static bool sameValue(object? left, object? right)
+    {
+        left = TsValue.UnwrapClosedValue(left);
+        right = TsValue.UnwrapClosedValue(right);
+        return BoxedEqual(left, right) && IsNegativeZero(left) == IsNegativeZero(right);
+    }
+
+    private static bool IsNegativeZero(object? value) => value switch
+    {
+        double number => number == 0 && double.IsNegative(number),
+        float number => number == 0 && float.IsNegative(number),
+        System.Half number => number == (System.Half)0 && System.Half.IsNegative(number),
+        _ => false,
+    };
 
     private static bool BoxedEqual(object? left, object? right)
     {
-        if (left is TsValue leftValue) return BoxedEqual(leftValue.unwrap(), right);
-        if (right is TsValue rightValue) return BoxedEqual(left, rightValue.unwrap());
         if (ReferenceEquals(left, right)) return true;
         if (IntegerKey(left, out var leftMagnitude, out var leftNegative) &&
             IntegerKey(right, out var rightMagnitude, out var rightNegative))
@@ -79,7 +91,6 @@ internal static class JSKeyEquality
 
     private static int BoxedHash(object? value)
     {
-        if (value is TsValue wrapped) return BoxedHash(wrapped.unwrap());
         if (value is null) return 0;
         if (IntegerKey(value, out var magnitude, out var negative)) return System.HashCode.Combine(magnitude, negative);
         if (FloatingKey(value, out var number)) return number.GetHashCode();

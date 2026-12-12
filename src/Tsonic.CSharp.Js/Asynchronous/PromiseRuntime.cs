@@ -9,7 +9,49 @@ namespace Tsonic.CSharp.Js
 {
     public delegate void PromiseResolve(object? value = null);
 
-    public delegate void PromiseResolve<T>(Union<T, Task<T>> value);
+    public sealed class PromiseResolve<T>
+    {
+        private readonly TaskCompletionSource<T> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _settled;
+
+        internal PromiseResolve() { }
+        internal Task<T> Completion => _completion.Task;
+
+        public void Fulfill(T value)
+        {
+            if (Interlocked.Exchange(ref _settled, 1) == 0)
+                _completion.TrySetResult(value);
+        }
+
+        public void Adopt(Task<T> task)
+        {
+            if (Interlocked.Exchange(ref _settled, 1) != 0) return;
+            if (task is null)
+            {
+                _completion.TrySetException(new TypeError("Promise resolve received a null Task carrier."));
+                return;
+            }
+            _ = CompleteFromTask(task);
+        }
+
+        private async Task CompleteFromTask(Task<T> task)
+        {
+            try
+            {
+                _completion.TrySetResult(await task.ConfigureAwait(false));
+            }
+            catch (Exception exception)
+            {
+                _completion.TrySetException(exception);
+            }
+        }
+
+        internal void Reject(object? reason = null)
+        {
+            if (Interlocked.Exchange(ref _settled, 1) == 0)
+                _completion.TrySetException(PromiseRuntime.ToException(reason));
+        }
+    }
 
     public delegate void PromiseReject(object? reason = null);
 
@@ -54,6 +96,9 @@ namespace Tsonic.CSharp.Js
             this.reason = reason;
         }
     }
+
+    public union PromiseSettledResult(PromiseFulfilledResult, PromiseRejectedResult);
+    public union PromiseSettledResult<T>(PromiseFulfilledResult<T>, PromiseRejectedResult);
 
     public static partial class PromiseRuntime
     {
@@ -153,11 +198,11 @@ namespace Tsonic.CSharp.Js
             throw new AggregateException("All promises were rejected.", failures);
         }
 
-        public static async Task<JSArray<Union<PromiseFulfilledResult, PromiseRejectedResult>>> AllSettled(
+        public static async Task<JSArray<PromiseSettledResult>> AllSettled(
             IEnumerable<Task> values)
         {
             ArgumentNullException.ThrowIfNull(values);
-            var results = new JSArray<Union<PromiseFulfilledResult, PromiseRejectedResult>>();
+            var results = new JSArray<PromiseSettledResult>();
             foreach (var task in values)
             {
                 try
@@ -210,55 +255,17 @@ namespace Tsonic.CSharp.Js
         {
             ArgumentNullException.ThrowIfNull(executor);
 
-            var completion = new TaskCompletionSource<T>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            var resolved = 0;
-
-            void Resolve(Union<T, Task<T>> value)
-            {
-                if (Interlocked.Exchange(ref resolved, 1) != 0) return;
-                if (value.Is1())
-                {
-                    completion.TrySetResult(value.As1());
-                    return;
-                }
-                var task = value.As2();
-                if (task is null)
-                {
-                    completion.TrySetException(
-                        new TypeError("Promise resolve received a null Task carrier."));
-                    return;
-                }
-                _ = CompleteFromTask(task);
-            }
-            async Task CompleteFromTask(Task<T> task)
-            {
-                try
-                {
-                    completion.TrySetResult(
-                        await task.ConfigureAwait(false));
-                }
-                catch (Exception exception)
-                {
-                    completion.TrySetException(exception);
-                }
-            }
-            void Reject(object? reason = null)
-            {
-                if (Interlocked.Exchange(ref resolved, 1) == 0)
-                    completion.TrySetException(PromiseRuntime.ToException(reason));
-            }
-
+            var resolve = new PromiseResolve<T>();
             try
             {
-                executor(Resolve, Reject);
+                executor(resolve, resolve.Reject);
             }
             catch (Exception exception)
             {
-                Reject(exception);
+                resolve.Reject(exception);
             }
 
-            return completion.Task;
+            return resolve.Completion;
         }
 
         public static Task<T> Resolved(T value) => Task.FromResult(value);
@@ -372,11 +379,11 @@ namespace Tsonic.CSharp.Js
             throw new AggregateException("All promises were rejected.", failures);
         }
 
-        public static async Task<JSArray<Union<PromiseFulfilledResult<T>, PromiseRejectedResult>>> AllSettled(
+        public static async Task<JSArray<PromiseSettledResult<T>>> AllSettled(
             IEnumerable<Task<T>> values)
         {
             ArgumentNullException.ThrowIfNull(values);
-            var results = new JSArray<Union<PromiseFulfilledResult<T>, PromiseRejectedResult>>();
+            var results = new JSArray<PromiseSettledResult<T>>();
             foreach (var task in values)
             {
                 try

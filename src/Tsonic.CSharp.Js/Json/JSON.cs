@@ -81,7 +81,7 @@ namespace Tsonic.CSharp.Js
 
         public static string? stringify(object? value, object? replacer, TsValue space = default)
         {
-            replacer = replacer is TsValue wrapped ? wrapped.unwrap() : replacer;
+            replacer = TsValue.UnwrapClosedValue(replacer);
             object? selected;
             switch (replacer)
             {
